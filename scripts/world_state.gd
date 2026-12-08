@@ -10,6 +10,7 @@ const CHOICES: Dictionary = {
 	"selo": ["restaurar", "romper"],
 }
 
+var _save_blocked: bool = false
 var day: int = 1
 var corruption: int = 2
 var checkpoint_room: int = 1
@@ -148,6 +149,9 @@ func get_epilogue() -> String:
 	return result
 
 func save() -> void:
+	if _save_blocked:
+		push_warning("Gravação bloqueada para preservar o arquivo de mundo existente.")
+		return
 	var file := ConfigFile.new()
 	file.set_value("mundo", "versao", 1)
 	file.set_value("mundo", "dia", day)
@@ -167,11 +171,17 @@ func save() -> void:
 
 func load() -> void:
 	var file := ConfigFile.new()
-	if file.load(SAVE_PATH) != OK:
+	var err := file.load(SAVE_PATH)
+	if err != OK:
+		_save_blocked = err != ERR_FILE_NOT_FOUND
+		if _save_blocked:
+			push_warning("Falha ao ler o mundo; arquivo existente preservado.")
 		return
 	if file.get_value("mundo", "versao", 1) != 1:
-		push_warning("Versão do estado narrativo incompatível.")
+		_save_blocked = true
+		push_warning("Versão do estado narrativo incompatível; arquivo preservado.")
 		return
+	_save_blocked = false
 	day = maxi(1, int(file.get_value("mundo", "dia", 1)))
 	corruption = maxi(0, int(file.get_value("mundo", "corrupcao", 2)))
 	checkpoint_room = clampi(int(file.get_value("mundo", "marco", 1)), 1, 5)
