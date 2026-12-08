@@ -29,7 +29,7 @@ func get_decision(event_id: String) -> String:
 	return String(decisions.get(event_id, ""))
 
 func add_history(message: String) -> void:
-	if history.size() >= 60:
+	while history.size() >= 60:
 		history.pop_front()
 	history.append("Dia %d — %s" % [day, message])
 
@@ -109,7 +109,7 @@ func advance_day() -> void:
 	save()
 
 func activate_checkpoint(room_number: int) -> void:
-	if room_number > checkpoint_room:
+	if room_number > checkpoint_room and room_number <= 5:
 		checkpoint_room = room_number
 		add_history("Marco de exploração ativado no andar %d." % checkpoint_room)
 		save()
@@ -169,6 +169,9 @@ func load() -> void:
 	var file := ConfigFile.new()
 	if file.load(SAVE_PATH) != OK:
 		return
+	if file.get_value("mundo", "versao", 1) != 1:
+		push_warning("Versão do estado narrativo incompatível.")
+		return
 	day = maxi(1, int(file.get_value("mundo", "dia", 1)))
 	corruption = maxi(0, int(file.get_value("mundo", "corrupcao", 2)))
 	checkpoint_room = clampi(int(file.get_value("mundo", "marco", 1)), 1, 5)
@@ -189,3 +192,5 @@ func load() -> void:
 	var recorded_history: Variant = file.get_value("mundo", "historico", [])
 	if recorded_history is Array:
 		history = recorded_history.duplicate(true)
+		while history.size() > 60:
+			history.pop_front()
